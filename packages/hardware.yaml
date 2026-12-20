@@ -93,7 +93,7 @@ i2c:
   sda_pullup_enabled: true
   scl_pullup_enabled: true
   scan: false
-  timeout: 100ms
+  timeout: 13ms
 
 tca8418_keypad:
   id: keypad

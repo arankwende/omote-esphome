@@ -7,8 +7,10 @@ esphome:
   friendly_name: ${friendly_name}
   on_boot:
     # Release the pad holds set by script_enter_deep_sleep before any component
-    # touches these pins (held pads ignore writes), and keep the SD card
-    # (unused here, GPIO16 LOW = powered) switched off.
+    # touches these pins (held pads ignore writes), power on the active-LOW
+    # GPIO38 VSW peripheral rail (which feeds the I2C pull-ups, touch & LCD)
+    # before I2C (priority 1000) and TCA8418 (priority 900) initialise, and
+    # keep the unused SD card (GPIO16 LOW = powered) switched off.
     - priority: 1050
       then:
         - lambda: |-
@@ -21,6 +23,9 @@ esphome:
             gpio_deep_sleep_hold_dis();
             gpio_set_direction(GPIO_NUM_16, GPIO_MODE_OUTPUT);
             gpio_set_level(GPIO_NUM_16, 1);
+            gpio_set_direction(GPIO_NUM_38, GPIO_MODE_OUTPUT);
+            gpio_set_level(GPIO_NUM_38, 0);
+            delay(100);
     # Required to set lcd_rd off before display will work
     - priority: 600
       then:
@@ -51,9 +56,17 @@ esphome:
             value: 'true'
         - script.execute: script_settings_sync
         - lambda: |-
+            #if defined(ESP_IDF_VERSION) && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+            const uint32_t causes = esp_sleep_get_wakeup_causes();
+            const bool is_ext1 = (causes & (1U << ESP_SLEEP_WAKEUP_EXT1)) != 0;
+            const bool is_timer = (causes & (1U << ESP_SLEEP_WAKEUP_TIMER)) != 0;
+            #else
             const auto cause = esp_sleep_get_wakeup_cause();
+            const bool is_ext1 = (cause == ESP_SLEEP_WAKEUP_EXT1);
+            const bool is_timer = (cause == ESP_SLEEP_WAKEUP_TIMER);
+            #endif
             std::string reason = "power_on";
-            if (cause == ESP_SLEEP_WAKEUP_EXT1) {
+            if (is_ext1) {
               const uint64_t mask = esp_sleep_get_ext1_wakeup_status();
               const bool kp = (mask & (1ULL << 8)) != 0;
               const bool mo = (mask & (1ULL << 2)) != 0;
@@ -61,7 +74,7 @@ esphome:
               else if (kp) reason = "keypad";
               else if (mo) reason = "motion";
               else reason = "ext1";
-            } else if (cause == ESP_SLEEP_WAKEUP_TIMER) {
+            } else if (is_timer) {
               reason = "timer";
             }
             id(wake_reason).publish_state(reason);
@@ -82,6 +95,8 @@ esp32:
   flash_size: 16MB  # ESP32-S3-WROOM-1-N16R8 (OMOTE Rev5 BOM)
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: generic
 
 # PSRAM configuration - CRITICAL for LVGL display
 # The Omote uses ESP32-S3 with PSRAM
