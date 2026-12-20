@@ -23,8 +23,8 @@ esphome:
             static const char *const ids[] = {"${room1_ma_id}", "${room2_ma_id}", "${room3_ma_id}", "${room4_ma_id}", "${room5_ma_id}", "${room6_ma_id}"};
             lv_obj_t *tiles[] = {id(btn_room_1), id(btn_room_2), id(btn_room_3), id(btn_room_4), id(btn_room_5), id(btn_room_6)};
             for (int i = 0; i < 6; i++)
-              if (ids[i][0] == '\0') lv_obj_add_flag(tiles[i], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(slider_ma_room_vol), LV_OBJ_FLAG_GESTURE_BUBBLE);
+              if (ids[i][0] == '\0') lv_obj_set_hidden(tiles[i], true);
+            lv_obj_set_gesture_bubble(id(slider_ma_room_vol), false);
             lv_obj_set_ext_click_area(id(slider_ma_room_vol), 10);
 
 script:
@@ -32,8 +32,8 @@ script:
   - id: !extend script_close_popups_ext
     then:
       - lambda: |-
-          if (!lv_obj_has_flag(id(ma_room_popup), LV_OBJ_FLAG_HIDDEN)) {
-            lv_obj_add_flag(id(ma_room_popup), LV_OBJ_FLAG_HIDDEN);
+          if (!lv_obj_is_hidden(id(ma_room_popup))) {
+            lv_obj_set_hidden(id(ma_room_popup), true);
             id(popup_was_open) = true;
           }
 
@@ -239,7 +239,7 @@ script:
     then:
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(ma_room_popup), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !lv_obj_is_hidden(id(ma_room_popup));'
           then:
             - if:
                 condition:
@@ -313,11 +313,11 @@ lvgl:
             bg_opa: 0%
             border_width: 0
             pad_all: 0
-            pad_row: 6
-            pad_column: 8
             scrollable: false
             layout:
               type: flex
+              pad_row: 6
+              pad_column: 8
               flex_flow: row_wrap
               flex_align_main: center
               flex_align_cross: center

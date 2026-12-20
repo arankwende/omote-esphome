@@ -7,7 +7,7 @@ esphome:
     - priority: -150
       then:
         - lambda: |-
-            lv_obj_remove_flag(id(slider_volume), LV_OBJ_FLAG_GESTURE_BUBBLE);
+            lv_obj_set_gesture_bubble(id(slider_volume), false);
             lv_obj_set_ext_click_area(id(slider_volume), 10);
 
 image:
@@ -36,7 +36,7 @@ image:
       - lvgl.image.update:
           id: img_album_art_full
           src: album_art
-      - lambda: 'lv_obj_remove_flag(id(img_album_art), LV_OBJ_FLAG_HIDDEN);'
+      - lambda: 'lv_obj_set_hidden(id(img_album_art), false);'
       - globals.set:
           id: music_art_loaded
           value: "true"
@@ -208,18 +208,18 @@ script:
                                   ((int32_t) (millis() - id(music_art_suppress_until)) >= 0 &&
                                    millis() - id(last_activity_time) >= ${art_controls_timeout_ms});
           const bool show = eligible && idle_ready;
-          const bool shown = !lv_obj_has_flag(id(music_art_view), LV_OBJ_FLAG_HIDDEN);
+          const bool shown = !lv_obj_is_hidden(id(music_art_view));
           if (show != shown) {
             if (show) {
               lv_obj_move_to_index(id(music_art_view), lv_obj_get_index(id(card_music)) + 1);
-              lv_obj_remove_flag(id(music_art_view), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(id(music_art_view), false);
             } else {
-              lv_obj_add_flag(id(music_art_view), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(id(music_art_view), true);
             }
           }
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(music_art_view), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !lv_obj_is_hidden(id(music_art_view));'
           then:
             - script.execute:
                 id: script_music_art_controls
@@ -237,7 +237,7 @@ script:
       - lambda: |-
           if (id(music_art_loaded)) {
             lv_obj_move_to_index(id(music_art_view), lv_obj_get_index(id(card_music)) + 1);
-            lv_obj_remove_flag(id(music_art_view), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(music_art_view), false);
           }
       - script.execute:
           id: script_music_art_controls
@@ -266,7 +266,7 @@ script:
               const uint32_t n = lv_obj_get_child_count(page);
               for (uint32_t i = 0; i < n; i++) {
                 lv_obj_t *c = lv_obj_get_child(page, i);
-                if (c != id(music_art_view) && !lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN) &&
+                if (c != id(music_art_view) && !lv_obj_is_hidden(c) &&
                     lv_obj_get_width(c) >= 240 && lv_obj_get_height(c) >= 320)
                   return false;
               }
@@ -283,10 +283,10 @@ script:
     then:
       - lambda: |-
           lv_obj_t *view = id(music_art_view);
-          const bool art = !lv_obj_has_flag(view, LV_OBJ_FLAG_HIDDEN);
+          const bool art = !lv_obj_is_hidden(view);
           const bool hide = art && !show;
-          if (show) lv_obj_remove_flag(id(music_art_controls), LV_OBJ_FLAG_HIDDEN);
-          else lv_obj_add_flag(id(music_art_controls), LV_OBJ_FLAG_HIDDEN);
+          if (show) lv_obj_set_hidden(id(music_art_controls), false);
+          else lv_obj_set_hidden(id(music_art_controls), true);
           // Title / artist: own strip at the bottom, top of the scrim with controls
           lv_obj_set_y(id(music_art_info), show ? 92 : 262);
           lv_obj_set_style_bg_opa(id(music_art_info), show ? LV_OPA_TRANSP : LV_OPA_70, LV_PART_MAIN);
@@ -296,13 +296,13 @@ script:
             lv_obj_t *c = lv_obj_get_child(page, i);
             if (hide) {
               const bool popup = lv_obj_get_width(c) >= 240 && lv_obj_get_height(c) >= 320;
-              if (!popup && !lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN)) {
-                lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
-                lv_obj_add_flag(c, LV_OBJ_FLAG_USER_1);
+              if (!popup && !lv_obj_is_hidden(c)) {
+                lv_obj_set_hidden(c, true);
+                lv_obj_add_state(c, LV_STATE_USER_1);
               }
-            } else if (lv_obj_has_flag(c, LV_OBJ_FLAG_USER_1)) {
-              lv_obj_remove_flag(c, LV_OBJ_FLAG_USER_1);
-              lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+            } else if (lv_obj_has_state(c, LV_STATE_USER_1)) {
+              lv_obj_remove_state(c, LV_STATE_USER_1);
+              lv_obj_set_hidden(c, false);
             }
           }
       - if:
@@ -329,7 +329,7 @@ script:
     then:
       - script.execute:
           id: script_music_art_controls
-          show: !lambda 'return lv_obj_has_flag(id(music_art_controls), LV_OBJ_FLAG_HIDDEN);'
+          show: !lambda 'return lv_obj_is_hidden(id(music_art_controls));'
 
   # Controls fade out a few seconds after the last touch or key press
   - id: script_music_art_controls_timer

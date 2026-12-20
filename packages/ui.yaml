@@ -89,10 +89,10 @@ script:
               lv_obj_set_width(dots[i], w);
               lv_obj_set_x(dots[i], x);
               lv_obj_set_style_bg_color(dots[i], lv_color_hex(i == active ? 0xFFFFFF : 0x4A4A4A), LV_PART_MAIN);
-              lv_obj_remove_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(dots[i], false);
               x += w + 4;
             } else {
-              lv_obj_add_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(dots[i], true);
             }
           }
 
@@ -149,7 +149,7 @@ script:
           lv_label_set_text(id(lbl_toast), msg.c_str());
           lv_obj_set_style_bg_color(id(toast), lv_color_hex(bg), LV_PART_MAIN);
           lv_obj_set_style_border_color(id(toast), lv_color_hex(border), LV_PART_MAIN);
-          lv_obj_remove_flag(id(toast), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(id(toast), false);
       - delay: 1200ms
       - lvgl.widget.hide: toast
 
@@ -200,15 +200,15 @@ script:
       - lambda: |-
           lv_obj_t *modals[] = {id(blinds_popup), id(light_popup), id(tv_source_popup)};
           for (auto *m : modals) {
-            if (!lv_obj_has_flag(m, LV_OBJ_FLAG_HIDDEN)) {
-              lv_obj_add_flag(m, LV_OBJ_FLAG_HIDDEN);
+            if (!lv_obj_is_hidden(m)) {
+              lv_obj_set_hidden(m, true);
               id(popup_was_open) = true;
             }
           }
       - script.execute: script_close_popups_ext
       - if:
           condition:
-            lambda: 'return !id(popup_was_open) && id(current_page) == ${music_page_index} && !lv_obj_has_flag(id(music_art_view), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !id(popup_was_open) && id(current_page) == ${music_page_index} && !lv_obj_is_hidden(id(music_art_view));'
           then:
             - script.execute: script_music_art_details
             - globals.set:
@@ -216,7 +216,7 @@ script:
                 value: 'true'
       - if:
           condition:
-            lambda: 'return !id(popup_was_open) && id(current_page) == ${tv_page_index} && !lv_obj_has_flag(id(tv_art_view), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !id(popup_was_open) && id(current_page) == ${tv_page_index} && !lv_obj_is_hidden(id(tv_art_view));'
           then:
             - script.execute: script_tv_art_details
             - globals.set:

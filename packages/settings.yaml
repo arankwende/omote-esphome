@@ -7,7 +7,7 @@ esphome:
     - priority: -150
       then:
         - lambda: |-
-            lv_obj_remove_flag(id(slider_cfg_brightness), LV_OBJ_FLAG_GESTURE_BUBBLE);
+            lv_obj_set_gesture_bubble(id(slider_cfg_brightness), false);
             lv_obj_set_ext_click_area(id(slider_cfg_brightness), 10);
 
 script:
@@ -48,8 +48,8 @@ script:
                 lv_label_set_text(id(lbl_cfg_brightness_txt),
                                   id(is_nighttime) ? str_sprintf("Day %d%%", br).c_str()
                                                    : str_sprintf("Brightness %d%%", br).c_str());
-                if (id(is_nighttime)) lv_obj_remove_flag(id(badge_night_mode), LV_OBJ_FLAG_HIDDEN);
-                else lv_obj_add_flag(id(badge_night_mode), LV_OBJ_FLAG_HIDDEN);
+                if (id(is_nighttime)) lv_obj_set_hidden(id(badge_night_mode), false);
+                else lv_obj_set_hidden(id(badge_night_mode), true);
 
                 const float t = id(cfg_sleep_timeout).state;
                 const uint32_t sleep_idx = t <= 30 ? 0 : t <= 60 ? 1 : t <= 120 ? 2 : t <= 300 ? 3 : 4;

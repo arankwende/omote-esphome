@@ -127,7 +127,7 @@ binary_sensor:
           then:
             - if:
                 condition:
-                  lambda: 'return !lv_obj_has_flag(id(tv_source_popup), LV_OBJ_FLAG_HIDDEN);'
+                  lambda: 'return !lv_obj_is_hidden(id(tv_source_popup));'
                 then:
                   - lvgl.widget.hide: tv_source_popup
                 else:
@@ -139,7 +139,7 @@ binary_sensor:
                 then:
                   - if:
                       condition:
-                        lambda: 'return !lv_obj_has_flag(id(light_popup), LV_OBJ_FLAG_HIDDEN);'
+                        lambda: 'return !lv_obj_is_hidden(id(light_popup));'
                       then:
                         - lvgl.widget.hide: light_popup
                       else:
@@ -152,7 +152,7 @@ binary_sensor:
                       then:
                         - if:
                             condition:
-                              lambda: 'return !lv_obj_has_flag(id(music_art_view), LV_OBJ_FLAG_HIDDEN);'
+                              lambda: 'return !lv_obj_is_hidden(id(music_art_view));'
                             then:
                               - script.execute: script_music_art_details
                             else:
@@ -215,23 +215,16 @@ binary_sensor:
     row: 1
     col: 3
     name: "DPAD Up"
+    repeat_delay: 400ms
+    repeat_interval: 160ms
     on_press:
       - script.execute:
           id: script_dpad
           dir: "up"
-      # hold to repeat (stops after 8s in case a release is ever missed)
-      - globals.set:
-          id: key_repeat_until
-          value: !lambda 'return millis() + 8000;'
-      - delay: 400ms
-      - while:
-          condition:
-            lambda: 'return id(btn_dpad_up).state && (int32_t) (id(key_repeat_until) - millis()) > 0;'
-          then:
-            - script.execute:
-                id: script_dpad
-                dir: "up"
-            - delay: 160ms
+    on_repeat:
+      - script.execute:
+          id: script_dpad
+          dir: "up"
 
   - platform: tca8418_keypad
     tca8418_keypad_id: keypad
@@ -239,23 +232,16 @@ binary_sensor:
     row: 3
     col: 4
     name: "DPAD Down"
+    repeat_delay: 400ms
+    repeat_interval: 160ms
     on_press:
       - script.execute:
           id: script_dpad
           dir: "down"
-      # hold to repeat (stops after 8s in case a release is ever missed)
-      - globals.set:
-          id: key_repeat_until
-          value: !lambda 'return millis() + 8000;'
-      - delay: 400ms
-      - while:
-          condition:
-            lambda: 'return id(btn_dpad_down).state && (int32_t) (id(key_repeat_until) - millis()) > 0;'
-          then:
-            - script.execute:
-                id: script_dpad
-                dir: "down"
-            - delay: 160ms
+    on_repeat:
+      - script.execute:
+          id: script_dpad
+          dir: "down"
 
   - platform: tca8418_keypad
     tca8418_keypad_id: keypad
@@ -263,23 +249,16 @@ binary_sensor:
     row: 1
     col: 4
     name: "DPAD Left"
+    repeat_delay: 400ms
+    repeat_interval: 160ms
     on_press:
       - script.execute:
           id: script_dpad
           dir: "left"
-      # hold to repeat (stops after 8s in case a release is ever missed)
-      - globals.set:
-          id: key_repeat_until
-          value: !lambda 'return millis() + 8000;'
-      - delay: 400ms
-      - while:
-          condition:
-            lambda: 'return id(btn_dpad_left).state && (int32_t) (id(key_repeat_until) - millis()) > 0;'
-          then:
-            - script.execute:
-                id: script_dpad
-                dir: "left"
-            - delay: 160ms
+    on_repeat:
+      - script.execute:
+          id: script_dpad
+          dir: "left"
 
   - platform: tca8418_keypad
     tca8418_keypad_id: keypad
@@ -287,23 +266,16 @@ binary_sensor:
     row: 3
     col: 1
     name: "DPAD Right"
+    repeat_delay: 400ms
+    repeat_interval: 160ms
     on_press:
       - script.execute:
           id: script_dpad
           dir: "right"
-      # hold to repeat (stops after 8s in case a release is ever missed)
-      - globals.set:
-          id: key_repeat_until
-          value: !lambda 'return millis() + 8000;'
-      - delay: 400ms
-      - while:
-          condition:
-            lambda: 'return id(btn_dpad_right).state && (int32_t) (id(key_repeat_until) - millis()) > 0;'
-          then:
-            - script.execute:
-                id: script_dpad
-                dir: "right"
-            - delay: 160ms
+    on_repeat:
+      - script.execute:
+          id: script_dpad
+          dir: "right"
 
   - platform: tca8418_keypad
     tca8418_keypad_id: keypad
@@ -322,6 +294,8 @@ binary_sensor:
     row: 3
     col: 2
     name: "Volume Up"
+    repeat_delay: 400ms
+    repeat_interval: 160ms
     on_press:
       - script.execute:
           id: script_toast
@@ -334,27 +308,18 @@ binary_sensor:
             - script.execute: script_tv_volume_up
           else:
             - script.execute: script_volume_up
-      # hold to repeat (stops after 8s in case a release is ever missed)
-      - globals.set:
-          id: key_repeat_until
-          value: !lambda 'return millis() + 8000;'
-      - delay: 400ms
-      - while:
+    on_repeat:
+      - script.execute:
+          id: script_toast
+          text: !lambda 'return std::string(id(current_page) == ${tv_page_index} ? "TV volume +" : "Volume +");'
+          needs: !lambda 'return id(current_page) == ${tv_page_index} ? 0 : ${music_needs};'
+      - if:
           condition:
-            lambda: 'return id(btn_volume_up).state && (int32_t) (id(key_repeat_until) - millis()) > 0;'
+            lambda: 'return id(current_page) == ${tv_page_index};'
           then:
-            - script.execute:
-                id: script_toast
-                text: !lambda 'return std::string(id(current_page) == ${tv_page_index} ? "TV volume +" : "Volume +");'
-                needs: !lambda 'return id(current_page) == ${tv_page_index} ? 0 : ${music_needs};'
-            - if:
-                condition:
-                  lambda: 'return id(current_page) == ${tv_page_index};'
-                then:
-                  - script.execute: script_tv_volume_up
-                else:
-                  - script.execute: script_volume_up
-            - delay: 160ms
+            - script.execute: script_tv_volume_up
+          else:
+            - script.execute: script_volume_up
 
   - platform: tca8418_keypad
     tca8418_keypad_id: keypad
@@ -362,6 +327,8 @@ binary_sensor:
     row: 4
     col: 2
     name: "Volume Down"
+    repeat_delay: 400ms
+    repeat_interval: 160ms
     on_press:
       - script.execute:
           id: script_toast
@@ -374,27 +341,18 @@ binary_sensor:
             - script.execute: script_tv_volume_down
           else:
             - script.execute: script_volume_down
-      # hold to repeat (stops after 8s in case a release is ever missed)
-      - globals.set:
-          id: key_repeat_until
-          value: !lambda 'return millis() + 8000;'
-      - delay: 400ms
-      - while:
+    on_repeat:
+      - script.execute:
+          id: script_toast
+          text: !lambda 'return std::string(id(current_page) == ${tv_page_index} ? "TV volume -" : "Volume -");'
+          needs: !lambda 'return id(current_page) == ${tv_page_index} ? 0 : ${music_needs};'
+      - if:
           condition:
-            lambda: 'return id(btn_volume_down).state && (int32_t) (id(key_repeat_until) - millis()) > 0;'
+            lambda: 'return id(current_page) == ${tv_page_index};'
           then:
-            - script.execute:
-                id: script_toast
-                text: !lambda 'return std::string(id(current_page) == ${tv_page_index} ? "TV volume -" : "Volume -");'
-                needs: !lambda 'return id(current_page) == ${tv_page_index} ? 0 : ${music_needs};'
-            - if:
-                condition:
-                  lambda: 'return id(current_page) == ${tv_page_index};'
-                then:
-                  - script.execute: script_tv_volume_down
-                else:
-                  - script.execute: script_volume_down
-            - delay: 160ms
+            - script.execute: script_tv_volume_down
+          else:
+            - script.execute: script_volume_down
 
   - platform: tca8418_keypad
     tca8418_keypad_id: keypad
@@ -631,8 +589,8 @@ script:
           condition:
             lambda: |-
               return id(current_page) == ${room_page_index} &&
-                     (!lv_obj_has_flag(id(blinds_popup), LV_OBJ_FLAG_HIDDEN) ||
-                      !lv_obj_has_flag(id(light_popup), LV_OBJ_FLAG_HIDDEN));
+                     (!lv_obj_is_hidden(id(blinds_popup)) ||
+                      !lv_obj_is_hidden(id(light_popup)));
           then:
             - script.execute:
                 id: script_room_dpad
@@ -641,7 +599,7 @@ script:
             # 2) Open TV input/source roller modal
             - if:
                 condition:
-                  lambda: 'return id(current_page) == ${tv_page_index} && !lv_obj_has_flag(id(tv_source_popup), LV_OBJ_FLAG_HIDDEN);'
+                  lambda: 'return id(current_page) == ${tv_page_index} && !lv_obj_is_hidden(id(tv_source_popup));'
                 then:
                   - lambda: |-
                       auto *r = id(tv_source_roller)->obj;

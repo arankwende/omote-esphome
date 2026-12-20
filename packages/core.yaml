@@ -50,16 +50,31 @@ esphome:
             id: boot_done
             value: 'true'
         - script.execute: script_settings_sync
+        - lambda: |-
+            const auto cause = esp_sleep_get_wakeup_cause();
+            std::string reason = "power_on";
+            if (cause == ESP_SLEEP_WAKEUP_EXT1) {
+              const uint64_t mask = esp_sleep_get_ext1_wakeup_status();
+              const bool kp = (mask & (1ULL << 8)) != 0;
+              const bool mo = (mask & (1ULL << 2)) != 0;
+              if (kp && mo) reason = "keypad+motion";
+              else if (kp) reason = "keypad";
+              else if (mo) reason = "motion";
+              else reason = "ext1";
+            } else if (cause == ESP_SLEEP_WAKEUP_TIMER) {
+              reason = "timer";
+            }
+            id(wake_reason).publish_state(reason);
         - script.execute: script_replay_wake_key
 
 # External components
 # NOTE: Comment out components that cause boot loops if hardware not detected
 external_components:
-  # TCA8418 keypad matrix -github component
+  # TCA8418 keypad matrix - github component
   - source: github://arankwende/tca8418-keypad-esphome@main
-    refresh: 0s
+    refresh: 1d
   - source: github://arankwende/lis3dh-esphome@main
-    refresh: 0s
+    refresh: 1d
 
 esp32:
   board: esp32-s3-devkitc-1

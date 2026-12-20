@@ -164,18 +164,18 @@ script:
                                   ((int32_t) (millis() - id(tv_art_suppress_until)) >= 0 &&
                                    millis() - id(last_activity_time) >= ${art_controls_timeout_ms});
           const bool show = active && id(tv_art_loaded) && idle_ready;
-          const bool shown = !lv_obj_has_flag(id(tv_art_view), LV_OBJ_FLAG_HIDDEN);
+          const bool shown = !lv_obj_is_hidden(id(tv_art_view));
           if (show != shown) {
             if (show) {
               lv_obj_move_to_index(id(tv_art_view), 0);
-              lv_obj_remove_flag(id(tv_art_view), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(id(tv_art_view), false);
             } else {
-              lv_obj_add_flag(id(tv_art_view), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(id(tv_art_view), true);
             }
           }
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(tv_art_view), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !lv_obj_is_hidden(id(tv_art_view));'
           then:
             - script.execute:
                 id: script_tv_art_controls
@@ -193,7 +193,7 @@ script:
       - lambda: |-
           if (id(tv_art_loaded)) {
             lv_obj_move_to_index(id(tv_art_view), 0);
-            lv_obj_remove_flag(id(tv_art_view), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(tv_art_view), false);
           }
       - script.execute:
           id: script_tv_art_controls
@@ -217,7 +217,7 @@ script:
               const std::string &st = id(tv_np_state).state;
               return id(current_page) == ${tv_page_index} &&
                      (st == "playing" || st == "paused") && id(tv_art_loaded) &&
-                     lv_obj_has_flag(id(tv_source_popup), LV_OBJ_FLAG_HIDDEN);
+                     lv_obj_is_hidden(id(tv_source_popup));
           then:
             - script.execute: script_tv_art_show_now
 
@@ -240,26 +240,26 @@ script:
     then:
       - lambda: |-
           lv_obj_t *view = id(tv_art_view);
-          const bool art = !lv_obj_has_flag(view, LV_OBJ_FLAG_HIDDEN);
+          const bool art = !lv_obj_is_hidden(view);
           const bool hide = art && !show;
-          if (show) lv_obj_remove_flag(id(tv_art_scrim), LV_OBJ_FLAG_HIDDEN);
-          else lv_obj_add_flag(id(tv_art_scrim), LV_OBJ_FLAG_HIDDEN);
+          if (show) lv_obj_set_hidden(id(tv_art_scrim), false);
+          else lv_obj_set_hidden(id(tv_art_scrim), true);
           // the title card is part of the controls; the strip replaces it
-          if (show) lv_obj_add_flag(id(tv_art_info), LV_OBJ_FLAG_HIDDEN);
-          else lv_obj_remove_flag(id(tv_art_info), LV_OBJ_FLAG_HIDDEN);
+          if (show) lv_obj_set_hidden(id(tv_art_info), true);
+          else lv_obj_set_hidden(id(tv_art_info), false);
           lv_obj_t *page = lv_obj_get_parent(view);
           const uint32_t n = lv_obj_get_child_count(page);
           for (uint32_t i = lv_obj_get_index(view) + 1; i < n; i++) {
             lv_obj_t *c = lv_obj_get_child(page, i);
             if (hide) {
               const bool popup = lv_obj_get_width(c) >= 240 && lv_obj_get_height(c) >= 320;
-              if (!popup && !lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN)) {
-                lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
-                lv_obj_add_flag(c, LV_OBJ_FLAG_USER_1);
+              if (!popup && !lv_obj_is_hidden(c)) {
+                lv_obj_set_hidden(c, true);
+                lv_obj_add_state(c, LV_STATE_USER_1);
               }
-            } else if (lv_obj_has_flag(c, LV_OBJ_FLAG_USER_1)) {
-              lv_obj_remove_flag(c, LV_OBJ_FLAG_USER_1);
-              lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+            } else if (lv_obj_has_state(c, LV_STATE_USER_1)) {
+              lv_obj_remove_state(c, LV_STATE_USER_1);
+              lv_obj_set_hidden(c, false);
             }
           }
       - if:
@@ -679,7 +679,7 @@ lvgl:
             on_click:
               - script.execute:
                   id: script_tv_art_controls
-                  show: !lambda 'return lv_obj_has_flag(id(tv_art_scrim), LV_OBJ_FLAG_HIDDEN);'
+                  show: !lambda 'return lv_obj_is_hidden(id(tv_art_scrim));'
             widgets:
               - image:
                   id: img_tv_art

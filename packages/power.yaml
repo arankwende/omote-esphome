@@ -36,7 +36,7 @@ sensor:
               } else if (id(batt_anchor_level) < 0 || x > id(batt_anchor_level) + 1.0f) {
                 id(batt_anchor_level) = x;
                 id(batt_anchor_time) = t;
-              } else {
+              } else if (t > id(batt_anchor_time)) {
                 const float used = id(batt_anchor_level) - x;
                 const float hours = (t - id(batt_anchor_time)) / 3600.0f;
                 if (used >= 2.0f && hours >= 3.0f)
@@ -63,7 +63,7 @@ sensor:
               - lambda: |-
                   lv_obj_set_style_bg_color(id(toast), lv_color_hex(0xB71C1C), LV_PART_MAIN);
                   lv_obj_set_style_border_color(id(toast), lv_color_hex(0xEF5350), LV_PART_MAIN);
-                  lv_obj_remove_flag(id(toast), LV_OBJ_FLAG_HIDDEN);
+                  lv_obj_set_hidden(id(toast), false);
               - globals.set:
                   id: batt_warn_now
                   value: '0'
@@ -85,6 +85,13 @@ sensor:
       - script.execute: script_settings_info
 
 text_sensor:
+  # Diagnostic wake reason (keypad / motion / power_on) to track false wakes
+  - platform: template
+    id: wake_reason
+    name: "Wake Reason"
+    entity_category: diagnostic
+    icon: mdi:sleep-off
+    update_interval: never
   # Sun state for nighttime screen off
   - platform: homeassistant
     id: sun_state
@@ -212,13 +219,20 @@ script:
                       lv_label_set_text(id(lbl_toast), "Connecting… key queued");
                       lv_obj_set_style_bg_color(id(toast), lv_color_hex(0x3E2723), LV_PART_MAIN);
                       lv_obj_set_style_border_color(id(toast), lv_color_hex(0xF5A623), LV_PART_MAIN);
-                      lv_obj_remove_flag(id(toast), LV_OBJ_FLAG_HIDDEN);
+                      lv_obj_set_hidden(id(toast), false);
             - wait_until:
                 condition:
                   api.connected:
                 timeout: 15s
-            - delay: 300ms
-            - lambda: 'id(keypad).replay_wake_key();'
+            - if:
+                condition:
+                  api.connected:
+                then:
+                  - delay: 300ms
+                  - lambda: 'id(keypad).replay_wake_key();'
+                else:
+                  - lambda: 'id(keypad).clear_wake_key();'
+                  - lvgl.widget.hide: toast
 
   # Wake backlight & LVGL on touch-down while keeping wake_touch_shield active
   # until finger release so the wake tap doesn't click an underlying button
@@ -247,8 +261,8 @@ script:
           id: last_activity_time
           value: !lambda 'return millis();'
       - lambda: |-
-          if (!lv_obj_has_flag(id(wake_touch_shield), LV_OBJ_FLAG_HIDDEN))
-            lv_obj_add_flag(id(wake_touch_shield), LV_OBJ_FLAG_HIDDEN);
+          if (!lv_obj_is_hidden(id(wake_touch_shield)))
+            lv_obj_set_hidden(id(wake_touch_shield), true);
       - if:
           condition:
             lambda: 'return id(screen_state) != 0;'
@@ -303,35 +317,20 @@ script:
           condition:
             lambda: 'return gpio_get_level(GPIO_NUM_8) == 1;'
           timeout: 3s
-      - lambda: |-
-          id(keypad).flush_events();
-          // Disarm INT1 first and clear any pending latch while settling
-          id(accel).write_byte(0x30, 0x00);
-          uint8_t src = 0;
-          id(accel).read_byte(0x31, &src);
+      - lambda: 'id(keypad).flush_events();'
+      - lis3dh_motion.disable_motion_interrupt: accel
       # Wait for any vibration from pressing power / putting the remote down to stop
       - delay: 150ms
+      - if:
+          condition:
+            lambda: 'return motion_wake;'
+          then:
+            - lis3dh_motion.configure_motion:
+                id: accel
+                threshold: !lambda 'const auto opt = id(cfg_motion_sensitivity).current_option(); return opt == "Low" ? 48 : (opt == "High" ? 20 : 32);'
+                duration: !lambda 'const auto opt = id(cfg_motion_sensitivity).current_option(); return opt == "Low" ? 3 : (opt == "High" ? 1 : 2);'
+            - lis3dh_motion.enable_motion_interrupt: accel
       - lambda: |-
-          if (motion_wake) {
-            const auto opt = id(cfg_motion_sensitivity).current_option();
-            const uint8_t ths = opt == "Low" ? 48 : (opt == "High" ? 20 : 32);
-            const uint8_t dur = opt == "Low" ? 3 : (opt == "High" ? 1 : 2);
-            id(accel).set_threshold(ths);
-            id(accel).set_duration(dur);
-            id(accel).write_byte(0x32, ths);
-            id(accel).write_byte(0x33, dur);
-            uint8_t ref = 0;
-            id(accel).read_byte(0x26, &ref);  // baseline resting orientation
-          }
-      # Wait one 25Hz sample period (40ms+) so the HPF output updates to ~0mg
-      - delay: 60ms
-      - lambda: |-
-          uint8_t src = 0;
-          id(accel).read_byte(0x31, &src);
-          if (motion_wake) {
-            id(accel).write_byte(0x30, 0x2A);  // arm ZHIE | YHIE | XHIE
-            id(accel).read_byte(0x31, &src);   // clear any edge latch
-          }
           // LCD bus lines LOW so nothing back-powers the switched-off panel
           for (auto pin : {GPIO_NUM_39, GPIO_NUM_40, GPIO_NUM_41, GPIO_NUM_42, GPIO_NUM_48,
                            GPIO_NUM_47, GPIO_NUM_21, GPIO_NUM_14, GPIO_NUM_13, GPIO_NUM_12,
@@ -367,7 +366,7 @@ script:
       - globals.set:
           id: device_sleeping
           value: 'false'
-      - lambda: 'lv_obj_add_flag(id(wake_touch_shield), LV_OBJ_FLAG_HIDDEN);'
+      - lambda: 'lv_obj_set_hidden(id(wake_touch_shield), true);'
       - light.turn_on: back_light
       - lvgl.resume:
       - lvgl.widget.redraw:
@@ -397,8 +396,7 @@ interval:
             - lambda: |-
                 // Safety net: if INT1 (GPIO02) ever stayed latched LOW, release it
                 if (gpio_get_level(GPIO_NUM_2) == 0) {
-                  uint8_t src = 0;
-                  id(accel).read_byte(0x31, &src);
+                  id(accel).clear_interrupt();
                 }
             # Charging and playing music (or the TV, with art): don't dim or
             # sleep, show the cover / poster
@@ -475,7 +473,7 @@ interval:
                               - globals.set:
                                   id: screen_state
                                   value: '2'
-                              - lambda: 'lv_obj_remove_flag(id(wake_touch_shield), LV_OBJ_FLAG_HIDDEN);'
+                              - lambda: 'lv_obj_set_hidden(id(wake_touch_shield), false);'
                               - light.turn_off:
                                   id: back_light
                                   transition_length: 500ms
@@ -491,7 +489,7 @@ interval:
                                     - globals.set:
                                         id: screen_state
                                         value: '1'
-                                    - lambda: 'lv_obj_remove_flag(id(wake_touch_shield), LV_OBJ_FLAG_HIDDEN);'
+                                    - lambda: 'lv_obj_set_hidden(id(wake_touch_shield), false);'
                                     - light.turn_on:
                                         id: back_light
                                         brightness: ${screen_dim_brightness}

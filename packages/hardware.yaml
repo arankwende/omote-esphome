@@ -4,7 +4,8 @@
 
 #set up battery sensor (MAX17043/MAX17048 fuel gauge at I2C 0x36)
 sensor:
-  # LIS3DH accelerometer (I2C 0x19) - acceleration + motion interrupt for deep sleep wake
+  # LIS3DH accelerometer (I2C 0x19) - motion wake, hardware double-tap, face-down detection.
+  # accel_x/y/z and temperature are intentionally omitted so the internal ADC stays off in deep sleep.
   - platform: lis3dh_motion
     id: accel
     address: 0x19
@@ -12,19 +13,40 @@ sensor:
     threshold: 32  # ~512mg motion wake threshold (16mg/LSB at +/-2g)
     duration: 2    # require 2 consecutive samples (80ms at 25Hz) above threshold
     interrupt_active_low: true  # share ext1 ANY_LOW wake with the TCA8418 INT
-    update_interval: 60s
-    accel_x:
-      name: "Accel X"
-      id: accel_x
-    accel_y:
-      name: "Accel Y"
-      id: accel_y
-    accel_z:
-      name: "Accel Z"
-      id: accel_z
-    temperature:
-      name: "LIS3DH Temperature"
-      id: accel_temp
+    update_interval: never
+    double_tap_threshold: 40
+    face_down_threshold: -0.75
+    on_double_tap:
+      - if:
+          condition:
+            lambda: 'return !id(device_sleeping) && millis() > 2500;'
+          then:
+            - logger.log: "Double-tap detected - toggling room light"
+            - script.execute:
+                id: script_toast
+                text: "Lights"
+                needs: 2
+            - script.execute: script_light_toggle_optimistic
+    on_face_down:
+      - if:
+          condition:
+            lambda: 'return !id(device_sleeping) && !id(battery_charging).state && millis() > 3000;'
+          then:
+            - logger.log: "Face-down detected - muting & sleeping"
+            - if:
+                condition:
+                  lambda: 'return id(current_page) == ${tv_page_index};'
+                then:
+                  - script.execute: script_tv_mute
+                else:
+                  - if:
+                      condition:
+                        lambda: 'return id(music_playing);'
+                      then:
+                        - script.execute: script_music_mute
+            - script.execute:
+                id: script_enter_deep_sleep
+                motion_wake: !lambda 'return id(lift_to_wake).state;'
 
 binary_sensor:
   # LIS3DH motion interrupt on INT1 (GPIO02)
@@ -58,12 +80,9 @@ binary_sensor:
                         lambda: 'return id(is_nighttime);'
                       then:
                         - script.execute: script_keypad_backlight_pulse
-      # Wait for the physical movement pulse to settle, then read ONLY INT1_SRC
-      # (0x31) to release the latch without re-baselining REFERENCE (0x26) mid-motion.
+      # Wait for the physical movement pulse to settle, then clear INT1 latch
       - delay: 150ms
-      - lambda: |-
-          uint8_t src = 0;
-          id(accel).read_byte(0x31, &src);
+      - lis3dh_motion.clear_interrupt: accel
 
 i2c:
   id: i2c_bus
@@ -71,10 +90,10 @@ i2c:
   scl: GPIO19
   # All bus devices (TCA8418, LIS3DH, FT6336, MAX17048) support 400 kHz
   frequency: 400kHz
-  sda_pullup_enabled: true  
-  scl_pullup_enabled: true 
-  scan: true
-  timeout: 100ms  
+  sda_pullup_enabled: true
+  scl_pullup_enabled: true
+  scan: false
+  timeout: 100ms
 
 tca8418_keypad:
   id: keypad
@@ -91,6 +110,16 @@ tca8418_keypad:
           lambda: 'return pressed;'
         then:
           - script.execute: script_reset_backlight_timeout
+  # Emergency/OTA chord: hold DPAD Center (34) + Power (102) for 3s to toggle Stay Awake
+  on_chord:
+    - keys: [34, 102]
+      hold_time: 3s
+      then:
+        - switch.toggle: stay_awake
+        - script.execute:
+            id: script_toast
+            text: !lambda 'return id(stay_awake).state ? "Stay Awake: ON (OTA)" : "Stay Awake: OFF";'
+            needs: 0
 
 output:
   # LCD Backlight GPIO
@@ -149,7 +178,7 @@ touchscreen:
                 - lvgl.is_paused
                 - lambda: 'return id(screen_state) != 0;'
             then:
-              - lambda: 'lv_obj_remove_flag(id(wake_touch_shield), LV_OBJ_FLAG_HIDDEN);'
+              - lambda: 'lv_obj_set_hidden(id(wake_touch_shield), false);'
               - script.execute: script_wake_screen_keep_shield
     on_release:
       then:
@@ -201,7 +230,7 @@ switch:
 remote_receiver:
   pin:
     number: GPIO04
-  dump: all
+  # Enable dump: [raw] only when learning IR codes with ir_receiver_power ON
   use_dma: True
 
 remote_transmitter:

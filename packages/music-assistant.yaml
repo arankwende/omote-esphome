@@ -119,8 +119,8 @@ script:
     then:
       - lambda: |-
           for (auto *m : {id(ma_queue_popup), id(ma_playlists_popup)}) {
-            if (!lv_obj_has_flag(m, LV_OBJ_FLAG_HIDDEN)) {
-              lv_obj_add_flag(m, LV_OBJ_FLAG_HIDDEN);
+            if (!lv_obj_is_hidden(m)) {
+              lv_obj_set_hidden(m, true);
               id(popup_was_open) = true;
             }
           }
@@ -271,10 +271,10 @@ script:
           if (id(ma_grouped) && id(ma_group_count) > 1) {
             lv_obj_add_state(id(btn_ma_speakers), LV_STATE_CHECKED);
             lv_label_set_text(id(lbl_ma_group_badge), str_sprintf("%d", id(ma_group_count)).c_str());
-            lv_obj_remove_flag(id(badge_ma_group), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(badge_ma_group), false);
           } else {
             lv_obj_remove_state(id(btn_ma_speakers), LV_STATE_CHECKED);
-            lv_obj_add_flag(id(badge_ma_group), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(badge_ma_group), true);
           }
 
   # ---- Music Assistant API ----
@@ -396,7 +396,7 @@ script:
       - script.execute: script_ma_poll
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(ma_queue_popup), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !lv_obj_is_hidden(id(ma_queue_popup));'
           then:
             - script.execute: script_ma_queue_poll
 
@@ -660,7 +660,7 @@ script:
                 });
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(ma_queue_popup), LV_OBJ_FLAG_HIDDEN) && id(ma_queue_index) >= 0;'
+            lambda: 'return !lv_obj_is_hidden(id(ma_queue_popup)) && id(ma_queue_index) >= 0;'
           then:
             - http_request.post:
                 url: ${ma_url}/api
@@ -678,7 +678,7 @@ script:
                       lv_obj_t *rows[] = {id(lbl_q_1), id(lbl_q_2), id(lbl_q_3), id(lbl_q_4), id(lbl_q_5)};
                       for (int k = 0; k < 5; k++) {
                         lv_label_set_text(rows[k], "");
-                        lv_obj_add_flag(btns[k], LV_OBJ_FLAG_HIDDEN);
+                        lv_obj_set_hidden(btns[k], true);
                       }
                       if (response->status_code != 200) {
                         id(ma_queue_count) = 0;
@@ -693,7 +693,7 @@ script:
                         const char *artist = it["media_item"]["artists"][0]["name"] | (it["artists"][0]["name"] | "");
                         if (artist[0] != '\0') title += std::string(" · ") + artist;
                         lv_label_set_text(rows[i], title.c_str());
-                        lv_obj_remove_flag(btns[i], LV_OBJ_FLAG_HIDDEN);
+                        lv_obj_set_hidden(btns[i], false);
                         i++;
                       }
                       id(ma_queue_count) = i;
@@ -702,14 +702,14 @@ script:
                   - script.execute: script_ma_queue_highlight
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(ma_queue_popup), LV_OBJ_FLAG_HIDDEN) && id(ma_queue_index) < 0;'
+            lambda: 'return !lv_obj_is_hidden(id(ma_queue_popup)) && id(ma_queue_index) < 0;'
           then:
             - lambda: |-
                 lv_obj_t *btns[] = {id(btn_q_1), id(btn_q_2), id(btn_q_3), id(btn_q_4), id(btn_q_5)};
                 lv_obj_t *rows[] = {id(lbl_q_1), id(lbl_q_2), id(lbl_q_3), id(lbl_q_4), id(lbl_q_5)};
                 for (int k = 0; k < 5; k++) {
                   lv_label_set_text(rows[k], "");
-                  lv_obj_add_flag(btns[k], LV_OBJ_FLAG_HIDDEN);
+                  lv_obj_set_hidden(btns[k], true);
                 }
                 id(ma_queue_count) = 0;
                 lv_label_set_text(id(lbl_q_empty), "Nothing queued");
@@ -819,7 +819,7 @@ script:
     then:
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(ma_playlists_popup), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !lv_obj_is_hidden(id(ma_playlists_popup));'
           then:
             - lambda: |-
                 auto *r = id(ma_playlist_roller)->obj;
@@ -830,7 +830,7 @@ script:
           else:
             - if:
                 condition:
-                  lambda: 'return !lv_obj_has_flag(id(ma_queue_popup), LV_OBJ_FLAG_HIDDEN);'
+                  lambda: 'return !lv_obj_is_hidden(id(ma_queue_popup));'
                 then:
                   - if:
                       condition:
@@ -882,14 +882,14 @@ interval:
           condition:
             lambda: |-
               return !id(device_sleeping) && id(screen_state) != 2 &&
-                     (id(current_page) == ${speakers_page_index} || !lv_obj_has_flag(id(ma_queue_popup), LV_OBJ_FLAG_HIDDEN)) &&
+                     (id(current_page) == ${speakers_page_index} || !lv_obj_is_hidden(id(ma_queue_popup))) &&
                      (int32_t) (millis() - id(ma_backoff_until)) >= 0 &&
                      millis() - id(last_activity_time) > 3000;
           then:
             - script.execute: script_ma_poll
             - if:
                 condition:
-                  lambda: 'return !lv_obj_has_flag(id(ma_queue_popup), LV_OBJ_FLAG_HIDDEN);'
+                  lambda: 'return !lv_obj_is_hidden(id(ma_queue_popup));'
                 then:
                   - script.execute: script_ma_queue_poll
 

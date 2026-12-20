@@ -9,7 +9,7 @@ esphome:
         # Prevent horizontal slider drags from bubbling into page-swipe gestures
         - lambda: |-
             for (auto *s : {id(slider_blinds), id(slider_light)}) {
-              lv_obj_remove_flag(s, LV_OBJ_FLAG_GESTURE_BUBBLE);
+              lv_obj_set_gesture_bubble(s, false);
               lv_obj_set_ext_click_area(s, 10);
             }
 
@@ -312,7 +312,7 @@ script:
     then:
       - if:
           condition:
-            lambda: 'return !lv_obj_has_flag(id(blinds_popup), LV_OBJ_FLAG_HIDDEN);'
+            lambda: 'return !lv_obj_is_hidden(id(blinds_popup));'
           then:
             - if:
                 condition:
@@ -335,7 +335,7 @@ script:
           else:
             - if:
                 condition:
-                  lambda: 'return !lv_obj_has_flag(id(light_popup), LV_OBJ_FLAG_HIDDEN);'
+                  lambda: 'return !lv_obj_is_hidden(id(light_popup));'
                 then:
                   - if:
                       condition:
