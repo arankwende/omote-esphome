@@ -30,7 +30,7 @@ sensor:
     on_face_down:
       - if:
           condition:
-            lambda: 'return !id(device_sleeping) && !id(battery_charging).state && millis() > 3000;'
+            lambda: 'return !id(device_sleeping) && !id(stay_awake).state && !id(battery_charging).state && millis() > 3000;'
           then:
             - logger.log: "Face-down detected - muting & sleeping"
             - if:

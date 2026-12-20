@@ -466,8 +466,8 @@ interval:
                               lambda: |-
                                 const uint32_t sleep_s = id(cfg_sleep_timeout).state;
                                 const uint32_t off_s = std::min<uint32_t>(id(is_nighttime) ? ${screen_dim_timeout} : ${screen_off_timeout}, sleep_s);
-                                // on the charger the screen only dims (no screen-off)
-                                return !id(battery_charging).state && id(screen_state) != 2 &&
+                                // on the charger or Stay Awake: dim only (no screen-off)
+                                return !id(battery_charging).state && !id(stay_awake).state && id(screen_state) != 2 &&
                                        (millis() - id(last_activity_time)) / 1000 >= off_s;
                             then:
                               - globals.set:
