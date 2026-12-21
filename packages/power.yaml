@@ -205,7 +205,8 @@ script:
     then:
       - lambda: |-
           const uint8_t k = id(keypad).get_wake_key();
-          if (k == 102) id(keypad).clear_wake_key();
+          // Drop power key (102) and non-button GPI lines (e.g. SD_DET=103, USB_3V3=110)
+          if (k >= 102) id(keypad).clear_wake_key();
           if (k != 0) ESP_LOGI("wake", "Woken by key %d", k);
       - if:
           condition:
@@ -224,6 +225,7 @@ script:
                 condition:
                   api.connected:
                 timeout: 15s
+            - lvgl.widget.hide: toast
             - if:
                 condition:
                   api.connected:
@@ -232,7 +234,6 @@ script:
                   - lambda: 'id(keypad).replay_wake_key();'
                 else:
                   - lambda: 'id(keypad).clear_wake_key();'
-                  - lvgl.widget.hide: toast
 
   # Wake backlight & LVGL on touch-down while keeping wake_touch_shield active
   # until finger release so the wake tap doesn't click an underlying button

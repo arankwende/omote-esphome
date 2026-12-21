@@ -15,7 +15,8 @@ sensor:
     interrupt_active_low: true  # share ext1 ANY_LOW wake with the TCA8418 INT
     update_interval: never
     double_tap_threshold: 40
-    face_down_threshold: -0.75
+    # OMOTE Rev5 mounts LIS3DH on the underside of the PCB: face-up = -1g, face-down = +1g
+    face_down_threshold: 0.75
     on_double_tap:
       - if:
           condition:
