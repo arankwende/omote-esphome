@@ -92,7 +92,7 @@ i2c:
   frequency: 100kHz
   sda_pullup_enabled: true
   scl_pullup_enabled: true
-  scan: true
+  scan: false
   timeout: 13ms
 
 tca8418_keypad:

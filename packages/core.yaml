@@ -25,7 +25,7 @@ esphome:
             gpio_set_level(GPIO_NUM_16, 1);
             gpio_set_direction(GPIO_NUM_38, GPIO_MODE_OUTPUT);
             gpio_set_level(GPIO_NUM_38, 0);
-            delay(100);
+            delay(200);
     # Required to set lcd_rd off before display will work
     - priority: 600
       then:

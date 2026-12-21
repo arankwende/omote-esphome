@@ -395,7 +395,7 @@ interval:
           then:
             - lambda: |-
                 // Safety net: if INT1 (GPIO02) ever stayed latched LOW, release it
-                if (gpio_get_level(GPIO_NUM_2) == 0) {
+                if (!id(accel).is_failed() && gpio_get_level(GPIO_NUM_2) == 0) {
                   id(accel).clear_interrupt();
                 }
             # Charging and playing music (or the TV, with art): don't dim or
