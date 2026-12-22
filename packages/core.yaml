@@ -95,11 +95,6 @@ esp32:
   flash_size: 16MB  # ESP32-S3-WROOM-1-N16R8 (OMOTE Rev5 BOM)
   framework:
     type: esp-idf
-    sdkconfig_options:
-      # GPIO19/20 are wired to the I2C bus, not USB; keep ESP-IDF's secondary
-      # USB_SERIAL_JTAG console off those pins.
-      CONFIG_ESP_CONSOLE_SECONDARY_NONE: "y"
-      CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG: "n"
     advanced:
       flash_chip: generic
 
