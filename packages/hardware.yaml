@@ -91,8 +91,11 @@ i2c:
   scl: GPIO19
   # All bus devices (TCA8418, LIS3DH, FT6336, MAX17048) support 400 kHz
   frequency: 100kHz
-  sda_pullup_enabled: true
-  scl_pullup_enabled: true
+  # OMOTE Rev5 has external 4.7k pull-ups (R11/R12) to +VSW; disabling internal
+  # pull-ups ensures ESP-IDF calls gpio_pullup_dis(GPIO_NUM_20) to keep the
+  # 1.5k USB_SERIAL_JTAG_DP_PULLUP off SDA.
+  sda_pullup_enabled: false
+  scl_pullup_enabled: false
   scan: false
   timeout: 13ms
 

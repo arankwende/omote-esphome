@@ -25,6 +25,10 @@ esphome:
             gpio_set_level(GPIO_NUM_16, 1);
             gpio_set_direction(GPIO_NUM_38, GPIO_MODE_OUTPUT);
             gpio_set_level(GPIO_NUM_38, 0);
+            // Clear ESP32-S3's default 1.5k USB_SERIAL_JTAG_DP_PULLUP on GPIO20 (SDA);
+            // OMOTE Rev5 already has external 4.7k pull-ups (R11/R12) to +VSW.
+            gpio_pullup_dis(GPIO_NUM_20);
+            gpio_pullup_dis(GPIO_NUM_19);
             delay(200);
     # Required to set lcd_rd off before display will work
     - priority: 600
@@ -95,6 +99,11 @@ esp32:
   flash_size: 16MB  # ESP32-S3-WROOM-1-N16R8 (OMOTE Rev5 BOM)
   framework:
     type: esp-idf
+    sdkconfig_options:
+      # GPIO19/20 are wired to the I2C bus, not USB; keep ESP-IDF's secondary
+      # USB_SERIAL_JTAG console off those pins.
+      CONFIG_ESP_CONSOLE_SECONDARY_NONE: "y"
+      CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG: "n"
     advanced:
       flash_chip: generic
 
