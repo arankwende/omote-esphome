@@ -313,13 +313,13 @@ lvgl:
             bg_opa: 0%
             border_width: 0
             pad_all: 0
-            pad_row: 6
-            pad_column: 8
             scrollable: false
             layout:
               type: flex
               flex_flow: row_wrap
               flex_align_main: center
+              pad_row: 6
+              pad_column: 8
               flex_align_cross: center
               flex_align_track: start
             widgets:
