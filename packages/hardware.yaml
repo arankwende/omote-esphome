@@ -16,7 +16,7 @@ sensor:
     update_interval: never
     double_tap_threshold: 40
     # OMOTE Rev5 mounts LIS3DH on the underside of the PCB: face-up = -1g, face-down = +1g
-    face_down_threshold: 0.75
+    face_down_threshold: 0.90
     on_double_tap:
       - if:
           condition:
@@ -89,11 +89,13 @@ i2c:
   id: i2c_bus
   sda: GPIO20
   scl: GPIO19
-  # All bus devices (TCA8418, LIS3DH, FT6336, MAX17048) support 400 kHz
-  frequency: 400kHz
+  # 100 kHz + 13 ms clock-stretch allowance matches the 4.7k external pull-ups
+  # (R11/R12) and FT6336U's MCU clock stretching during touch scans.
+  frequency: 100kHz
   sda_pullup_enabled: true
   scl_pullup_enabled: true
   scan: false
+  timeout: 13ms
 
 tca8418_keypad:
   id: keypad
@@ -159,8 +161,8 @@ touchscreen:
   - platform: ft63x6
     id: my_touch
     display: LCD
-    # default is 50ms; polling at 20ms makes taps and swipes register sooner
-    update_interval: 20ms
+    # 50ms (ESPHome default) avoids over-polling FT6336U's MCU while scanning touches
+    update_interval: 50ms
     address: 0x38
     calibration:
       x_min: 0
