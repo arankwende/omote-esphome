@@ -90,11 +90,10 @@ i2c:
   sda: GPIO20
   scl: GPIO19
   # All bus devices (TCA8418, LIS3DH, FT6336, MAX17048) support 400 kHz
-  frequency: 100kHz
+  frequency: 400kHz
   sda_pullup_enabled: true
   scl_pullup_enabled: true
   scan: false
-  timeout: 13ms
 
 tca8418_keypad:
   id: keypad
@@ -212,9 +211,9 @@ display:
     bus_mode: octal
     dc_pin: GPIO40
     cs_pin: GPIO39
-    enable_pin:
-      number: GPIO38
-      inverted: true
+    # GPIO38 (+VSW) is powered at priority 1050 in core.yaml (and parked HIGH in
+    # power.yaml before deep sleep) so mipi_spi (priority 400) never reconfigures
+    # +VSW after I2C/TCA8418/LIS3DH/FT63X6 have already initialized.
     auto_clear_enabled: false
     update_interval: never
     data_rate: 40MHz

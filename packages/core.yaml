@@ -21,11 +21,36 @@ esphome:
               gpio_hold_dis(pin);
             }
             gpio_deep_sleep_hold_dis();
-            gpio_set_direction(GPIO_NUM_16, GPIO_MODE_OUTPUT);
+            // Keep SD card power (active-LOW GPIO16) OFF and LCD_RD (active-LOW GPIO42)
+            // inactive BEFORE powering +VSW so ILI9341 never drives D0..D7 on power-up.
             gpio_set_level(GPIO_NUM_16, 1);
-            gpio_set_direction(GPIO_NUM_38, GPIO_MODE_OUTPUT);
+            gpio_set_direction(GPIO_NUM_16, GPIO_MODE_OUTPUT);
+            gpio_set_level(GPIO_NUM_42, 1);
+            gpio_set_direction(GPIO_NUM_42, GPIO_MODE_OUTPUT);
+            // Match official OMOTE Rev5 startup: on non-EXT1 boots (power-on, Reset
+            // button, or OTA restart), discharge +VSW briefly so /LCD_NRST (U10) and
+            // /TP_NRST (R30/C23) give ILI9341 and FT6336U a clean hardware reset.
+            #if defined(ESP_IDF_VERSION) && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+            const bool is_deep_wake = (esp_sleep_get_wakeup_causes() &
+                                       ((1U << ESP_SLEEP_WAKEUP_EXT1) | (1U << ESP_SLEEP_WAKEUP_TIMER))) != 0;
+            #else
+            const auto wc = esp_sleep_get_wakeup_cause();
+            const bool is_deep_wake = (wc == ESP_SLEEP_WAKEUP_EXT1 || wc == ESP_SLEEP_WAKEUP_TIMER);
+            #endif
+            if (!is_deep_wake) {
+              gpio_set_level(GPIO_NUM_38, 1);
+              gpio_set_direction(GPIO_NUM_38, GPIO_MODE_OUTPUT);
+              delay(30);
+            }
+            // Power +VSW ON (GPIO38 LOW) and wait 350ms for R11/R12 I2C pull-ups and
+            // FT6336U touch controller (~300ms boot) to finish before I2C (1000),
+            // TCA8418 (900), LIS3DH (600), and FT63X6 (600) run setup().
             gpio_set_level(GPIO_NUM_38, 0);
-            delay(200);
+            gpio_set_direction(GPIO_NUM_38, GPIO_MODE_OUTPUT);
+            for (int i = 0; i < 7; i++) {
+              delay(50);
+              App.feed_wdt();
+            }
     # Required to set lcd_rd off before display will work
     - priority: 600
       then:
