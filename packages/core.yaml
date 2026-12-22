@@ -56,9 +56,9 @@ esphome:
 # NOTE: Comment out components that cause boot loops if hardware not detected
 external_components:
   # TCA8418 keypad matrix -github component
-  - source: github://arankwende/tca8418-keypad-esphome@main
+  - source: github://arankwende/tca8418-keypad-esphome@test-original
     refresh: 0s
-  - source: github://arankwende/lis3dh-esphome@main
+  - source: github://arankwende/lis3dh-esphome@test-original
     refresh: 0s
 
 esp32:

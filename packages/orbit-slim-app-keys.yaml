@@ -1,0 +1,85 @@
+# Optional Orbit Slim Rev 5 app keys. Include after the OMOTE base package.
+# Override these names if your Home Assistant TV lists different sources.
+substitutions:
+  orbit_slim_jellyfin_source: "Jellyfin"
+  orbit_slim_netflix_source: "Netflix"
+  orbit_slim_prime_video_source: "Prime Video"
+  orbit_slim_disney_plus_source: "Disney+"
+
+binary_sensor:
+  - id: !remove btn_media_1
+  - id: !remove btn_media_2
+  - id: !remove btn_media_3
+  - id: !remove btn_media_4
+
+  # Upper left, Rev 5 switch S23.
+  - platform: tca8418_keypad
+    tca8418_keypad_id: keypad
+    id: btn_orbit_slim_jellyfin
+    row: 0
+    col: 2
+    name: "Orbit Slim Jellyfin"
+    on_press:
+      - script.execute:
+          id: script_toast
+          text: "Opening ${orbit_slim_jellyfin_source}"
+          needs: 2
+      - homeassistant.action:
+          action: media_player.select_source
+          data:
+            entity_id: ${tv_media_player}
+            source: "${orbit_slim_jellyfin_source}"
+
+  # Upper right, Rev 5 switch S6.
+  - platform: tca8418_keypad
+    tca8418_keypad_id: keypad
+    id: btn_orbit_slim_netflix
+    row: 3
+    col: 0
+    name: "Orbit Slim Netflix"
+    on_press:
+      - script.execute:
+          id: script_toast
+          text: "Opening ${orbit_slim_netflix_source}"
+          needs: 2
+      - homeassistant.action:
+          action: media_player.select_source
+          data:
+            entity_id: ${tv_media_player}
+            source: "${orbit_slim_netflix_source}"
+
+  # Lower left, Rev 5 switch S18.
+  - platform: tca8418_keypad
+    tca8418_keypad_id: keypad
+    id: btn_orbit_slim_prime_video
+    row: 1
+    col: 2
+    name: "Orbit Slim Prime Video"
+    on_press:
+      - script.execute:
+          id: script_toast
+          text: "Opening ${orbit_slim_prime_video_source}"
+          needs: 2
+      - homeassistant.action:
+          action: media_player.select_source
+          data:
+            entity_id: ${tv_media_player}
+            source: "${orbit_slim_prime_video_source}"
+
+  # Lower right, Rev 5 switch S1.
+  - platform: tca8418_keypad
+    tca8418_keypad_id: keypad
+    id: btn_orbit_slim_disney_plus
+    row: 4
+    col: 0
+    name: "Orbit Slim Disney+"
+    on_press:
+      - script.execute:
+          id: script_toast
+          text: "Opening ${orbit_slim_disney_plus_source}"
+          needs: 2
+      - homeassistant.action:
+          action: media_player.select_source
+          data:
+            entity_id: ${tv_media_player}
+            source: "${orbit_slim_disney_plus_source}"
