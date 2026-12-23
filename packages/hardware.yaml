@@ -89,13 +89,12 @@ i2c:
   id: i2c_bus
   sda: GPIO20
   scl: GPIO19
-  # 100 kHz + 13 ms clock-stretch allowance matches the 4.7k external pull-ups
-  # (R11/R12) and FT6336U's MCU clock stretching during touch scans.
-  frequency: 100kHz
+  # All bus devices support 400 kHz; omit explicit timeout so ESP32-S3 uses
+  # ESP-IDF's native power-of-two timeout calculation without premature aborts.
+  frequency: 400kHz
   sda_pullup_enabled: true
   scl_pullup_enabled: true
   scan: false
-  timeout: 13ms
 
 tca8418_keypad:
   id: keypad
@@ -158,11 +157,11 @@ light:
     name: "Keypad Backlight"
 
 touchscreen:
-  - platform: ft63x6
+  - platform: omote_ft6336
     id: my_touch
     display: LCD
-    # 50ms (ESPHome default) avoids over-polling FT6336U's MCU while scanning touches
-    update_interval: 50ms
+    # Single 5-byte burst read per poll (instead of stock ft63x6's 8..91 reads)
+    update_interval: 35ms
     address: 0x38
     calibration:
       x_min: 0

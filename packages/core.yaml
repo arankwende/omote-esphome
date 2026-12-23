@@ -113,6 +113,9 @@ external_components:
     refresh: always
   - source: github://arankwende/lis3dh-esphome@main
     refresh: always
+  - source: github://arankwende/omote-esphome@main
+    components: [omote_ft6336]
+    refresh: always
 
 esp32:
   board: esp32-s3-devkitc-1
